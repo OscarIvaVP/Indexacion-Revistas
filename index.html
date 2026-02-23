@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluando la Indexación · Revistas Científicas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --primary:#00d4ff;--secondary:#7b2ff7;--accent:#ff6b35;
+  --bg:#05091a;--card:#0d1b2e;--panel:#111c30;
+  --ok:#00ff8a;--err:#ff3366;--warn:#ffaa00;
+  --txt:#e2e8f0;--dim:#7a8fa6
+}
+html{font-size:18px}
+body{font-family:'Rajdhani',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;line-height:1.5}
+
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+.screen{display:none;position:relative;z-index:1;min-height:100vh}
+.screen.on{display:flex;flex-direction:column}
+
+/* ══════════ LANDING ══════════ */
+#s-landing{align-items:center;justify-content:center;text-align:center;padding:2.5rem 1.5rem;gap:0}
+.land-wrap{max-width:860px;width:100%;animation:fadeUp .8s ease}
+
+.badge{display:inline-flex;align-items:center;gap:.6rem;
+  background:rgba(0,212,255,.09);border:1px solid rgba(0,212,255,.4);
+  border-radius:50px;padding:.55rem 1.6rem;
+  font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.22em;color:var(--primary);
+  animation:pulse 2.5s ease-in-out infinite;margin-bottom:2rem}
+@keyframes pulse{0%,100%{box-shadow:0 0 14px rgba(0,212,255,.25)}50%{box-shadow:0 0 36px rgba(0,212,255,.65)}}
+
+.main-title{font-family:'Orbitron',sans-serif;font-weight:900;
+  font-size:clamp(2.2rem,6vw,4.4rem);
+  line-height:1.08;margin-bottom:.8rem;
+  background:linear-gradient(135deg,#00d4ff 0%,#7b2ff7 55%,#ff6b35 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 40px rgba(0,212,255,.45))}
+.main-sub{font-size:1.15rem;color:var(--dim);margin-bottom:.35rem;font-weight:400}
+.main-sub2{font-size:.9rem;color:rgba(122,143,166,.7);margin-bottom:2rem}
+
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:1rem;margin:1.8rem 0}
+.chip{background:rgba(123,47,247,.1);border:1px solid rgba(123,47,247,.35);border-radius:16px;
+  padding:1.3rem 1rem;font-size:.9rem;font-weight:600;color:var(--txt);
+  transition:all .3s ease;cursor:default}
+.chip:hover{background:rgba(123,47,247,.24);transform:translateY(-4px);border-color:rgba(123,47,247,.65)}
+.chip .ic{font-size:2rem;display:block;margin-bottom:.5rem}
+
+.btn-start{background:linear-gradient(135deg,#00d4ff,#7b2ff7);color:#fff;border:none;
+  padding:1.1rem 3.2rem;font-family:'Orbitron',sans-serif;font-size:.95rem;font-weight:700;
+  letter-spacing:.1em;border-radius:50px;cursor:pointer;
+  transition:all .3s ease;box-shadow:0 0 34px rgba(0,212,255,.38)}
+.btn-start:hover{transform:translateY(-4px) scale(1.05);box-shadow:0 0 60px rgba(0,212,255,.6)}
+
+/* ── AUTHOR SECTION (landing) ── */
+.author-section{margin-top:2.5rem;display:flex;align-items:center;justify-content:center}
+.author-card{background:linear-gradient(135deg,rgba(0,212,255,.07),rgba(123,47,247,.1));
+  border:1px solid rgba(0,212,255,.3);border-radius:20px;
+  padding:1.6rem 2.5rem;display:inline-flex;align-items:center;gap:1.5rem;
+  box-shadow:0 0 50px rgba(0,212,255,.12);
+  position:relative;overflow:hidden}
+.author-card::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,212,255,.04),transparent);pointer-events:none}
+.author-avatar{width:58px;height:58px;border-radius:50%;
+  background:linear-gradient(135deg,#00d4ff,#7b2ff7);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.6rem;flex-shrink:0;
+  box-shadow:0 0 20px rgba(0,212,255,.4)}
+.author-info{text-align:left}
+.author-label{font-size:.68rem;color:var(--dim);letter-spacing:.18em;text-transform:uppercase;font-weight:700;margin-bottom:.2rem}
+.author-name{font-family:'Orbitron',sans-serif;font-size:1.05rem;font-weight:700;color:#fff;
+  text-shadow:0 0 20px rgba(0,212,255,.5);line-height:1.2}
+.author-role{font-size:.78rem;color:var(--primary);margin-top:.2rem;font-weight:600}
+
+/* ══════════ NAME SCREEN ══════════ */
+#s-name{align-items:center;justify-content:center;padding:2rem}
+.name-card{background:var(--card);border:1px solid rgba(0,212,255,.22);border-radius:26px;
+  padding:3.5rem 3rem;max-width:520px;width:100%;text-align:center;
+  box-shadow:0 0 80px rgba(0,212,255,.09);animation:fadeUp .5s ease}
+.name-card h2{font-family:'Orbitron',sans-serif;color:var(--primary);font-size:1.55rem;margin-bottom:.5rem}
+.name-card p{color:var(--dim);margin-bottom:2.2rem;font-size:1rem}
+.inp-wrap{position:relative;margin-bottom:1.8rem}
+.inp-wrap label{position:absolute;left:1.1rem;top:-.6rem;background:var(--card);
+  padding:0 .5rem;font-size:.72rem;color:var(--primary);font-weight:700;letter-spacing:.1em}
+.inp-wrap input{width:100%;background:rgba(0,212,255,.05);border:2px solid rgba(0,212,255,.22);
+  border-radius:14px;padding:1.1rem 1.5rem;color:#fff;font-size:1.2rem;
+  font-family:'Rajdhani',sans-serif;outline:none;transition:all .3s}
+.inp-wrap input:focus{border-color:var(--primary);box-shadow:0 0 24px rgba(0,212,255,.22)}
+.inp-wrap input.shake{animation:shake .4s ease}
+.btn-go{width:100%;background:linear-gradient(135deg,#00d4ff,#7b2ff7);color:#fff;border:none;
+  padding:1.1rem;font-family:'Orbitron',sans-serif;font-size:.9rem;font-weight:700;
+  border-radius:14px;cursor:pointer;transition:all .3s;letter-spacing:.08em}
+.btn-go:hover{transform:translateY(-2px);box-shadow:0 0 28px rgba(0,212,255,.4)}
+
+/* ══════════ QUIZ SCREEN ══════════ */
+#s-quiz{padding:2rem 1.5rem}
+.quiz-inner{max-width:820px;margin:0 auto;width:100%}
+
+.qhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem;flex-wrap:wrap;gap:.8rem}
+.dots{display:flex;gap:.5rem;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.15);transition:all .3s}
+.dot.ok{background:var(--ok)}
+.dot.bad{background:var(--err)}
+.dot.cur{width:26px;border-radius:5px;background:var(--primary)}
+.score-badge{display:flex;align-items:center;gap:.55rem;
+  background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);
+  border-radius:50px;padding:.45rem 1.2rem;
+  font-family:'Orbitron',sans-serif;font-size:.9rem;color:var(--primary)}
+
+.prog-bar{height:7px;background:rgba(255,255,255,.08);border-radius:4px;margin-bottom:1.8rem;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));
+  border-radius:4px;transition:width .5s ease;box-shadow:0 0 12px rgba(0,212,255,.5)}
+
+/* QUESTION CARD */
+.qcard{background:var(--card);border:1px solid rgba(255,255,255,.09);border-radius:22px;
+  padding:2.5rem;animation:fadeUp .35s ease}
+.topic-pill{display:inline-block;background:rgba(123,47,247,.18);border:1px solid rgba(123,47,247,.42);
+  border-radius:50px;padding:.28rem 1rem;font-size:.75rem;font-weight:700;color:#c4acff;
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:.9rem}
+.q-num{font-family:'Orbitron',sans-serif;font-size:.7rem;color:var(--dim);letter-spacing:.15em;margin-bottom:.6rem}
+.q-text{font-size:1.35rem;font-weight:600;line-height:1.5;margin-bottom:1.6rem}
+
+/* MULTIPLE CHOICE */
+.mc-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:580px){.mc-grid{grid-template-columns:1fr}}
+.mc-opt{background:rgba(255,255,255,.04);border:2px solid rgba(255,255,255,.1);
+  border-radius:14px;padding:1.1rem 1.4rem;cursor:pointer;
+  display:flex;align-items:center;gap:1rem;font-size:1rem;
+  text-align:left;transition:all .28s;color:var(--txt)}
+.mc-opt:hover:not([disabled]){background:rgba(0,212,255,.1);border-color:rgba(0,212,255,.42);transform:translateX(5px)}
+.mc-opt[disabled]{cursor:default}
+.mc-opt.correct{border-color:var(--ok)!important;background:rgba(0,255,138,.12)!important;animation:pop .4s ease}
+.mc-opt.wrong{border-color:var(--err)!important;background:rgba(255,51,102,.12)!important;animation:shake .4s ease}
+.opt-letter{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',sans-serif;font-size:.75rem;font-weight:700;flex-shrink:0;color:var(--dim)}
+
+/* TRUE/FALSE */
+.tf-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.3rem;margin-top:.5rem}
+@media(max-width:480px){.tf-grid{grid-template-columns:1fr}}
+.tf-btn{padding:2.2rem 1rem;border-radius:18px;border:2px solid;cursor:pointer;
+  font-size:1.4rem;font-weight:700;font-family:'Orbitron',sans-serif;transition:all .3s;background:transparent}
+.tf-t{border-color:rgba(0,255,138,.42);color:var(--ok)}
+.tf-t:hover:not([disabled]){background:rgba(0,255,138,.1);transform:translateY(-5px)}
+.tf-f{border-color:rgba(255,51,102,.42);color:var(--err)}
+.tf-f:hover:not([disabled]){background:rgba(255,51,102,.1);transform:translateY(-5px)}
+.tf-btn[disabled]{cursor:default;opacity:.85}
+.tf-hint{font-size:.8rem;color:var(--dim);text-align:center;margin-top:.5rem;min-height:1.2em}
+
+/* MATCH */
+.match-wrap{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem}
+@media(max-width:580px){.match-wrap{grid-template-columns:1fr}}
+.match-col{display:flex;flex-direction:column;gap:.8rem}
+.match-item{background:rgba(255,255,255,.04);border:2px solid rgba(255,255,255,.13);
+  border-radius:13px;padding:1rem 1.1rem;cursor:pointer;
+  transition:all .28s;font-size:.95rem;text-align:center;color:var(--txt)}
+.match-item:hover:not(.matched){background:rgba(0,212,255,.09);border-color:rgba(0,212,255,.42)}
+.match-item.sel-left{border-color:var(--primary)!important;background:rgba(0,212,255,.15)!important}
+.match-item.matched{border-color:var(--ok)!important;background:rgba(0,255,138,.1)!important;cursor:default}
+.match-item.wrong-match{border-color:var(--err)!important;background:rgba(255,51,102,.1)!important;animation:shake .35s ease}
+.match-count{font-size:.82rem;color:var(--dim);margin-top:.9rem}
+.match-count span{color:var(--primary);font-weight:700}
+
+/* DRAG AND DROP */
+.dd-layout{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem}
+@media(max-width:600px){.dd-layout{grid-template-columns:1fr}}
+.dd-pool{display:flex;flex-direction:column;gap:.7rem}
+.dd-item{background:rgba(123,47,247,.15);border:2px solid rgba(123,47,247,.42);
+  border-radius:11px;padding:.85rem 1.1rem;cursor:grab;
+  transition:all .22s;font-size:.95rem;font-weight:600;color:var(--txt);
+  user-select:none}
+.dd-item:hover{background:rgba(123,47,247,.28);border-color:rgba(123,47,247,.7)}
+.dd-item.dragging{opacity:.45;cursor:grabbing}
+.dd-item.sel-drag{border-color:var(--primary)!important;background:rgba(0,212,255,.18)!important;box-shadow:0 0 16px rgba(0,212,255,.35)}
+.dd-zones{display:flex;flex-direction:column;gap:.8rem}
+.dd-zone{background:rgba(255,255,255,.03);border:2px dashed rgba(255,255,255,.2);
+  border-radius:13px;padding:.85rem;min-height:78px;transition:all .22s}
+.dd-zone.drag-over{border-color:var(--primary);background:rgba(0,212,255,.07)}
+.dd-zone-lbl{font-size:.75rem;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.55rem}
+.dd-placed{display:flex;flex-wrap:wrap;gap:.45rem}
+.dd-placed-item{background:rgba(0,212,255,.18);border:1px solid rgba(0,212,255,.45);
+  border-radius:8px;padding:.4rem .8rem;font-size:.88rem;cursor:pointer;transition:all .2s}
+.dd-placed-item:hover{background:rgba(255,51,102,.18);border-color:rgba(255,51,102,.5)}
+.dd-placed-item.correct-item{background:rgba(0,255,138,.15);border-color:rgba(0,255,138,.5)!important}
+.dd-placed-item.wrong-item{background:rgba(255,51,102,.15);border-color:rgba(255,51,102,.5)!important}
+
+/* RANKING */
+.rank-list{display:flex;flex-direction:column;gap:.7rem}
+.rank-item{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.11);
+  border-radius:13px;padding:1rem 1.1rem;cursor:grab;
+  display:flex;align-items:center;gap:1rem;
+  transition:all .22s;user-select:none}
+.rank-item:hover{border-color:rgba(0,212,255,.38);background:rgba(0,212,255,.06)}
+.rank-item.dragging{opacity:.45;cursor:grabbing}
+.rank-item.rank-correct{border-color:var(--ok)!important;background:rgba(0,255,138,.1)!important}
+.rank-item.rank-wrong{border-color:var(--err)!important;background:rgba(255,51,102,.1)!important}
+.rank-num{width:36px;height:36px;border-radius:50%;
+  background:rgba(0,212,255,.18);border:2px solid rgba(0,212,255,.42);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',sans-serif;font-size:.82rem;font-weight:700;color:var(--primary);flex-shrink:0}
+.rank-txt{flex:1;font-size:1rem}
+.rank-arrows{display:flex;flex-direction:column;gap:.25rem;margin-left:auto}
+.rank-arrows button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+  border-radius:6px;width:30px;height:26px;cursor:pointer;color:var(--dim);
+  font-size:.85rem;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.rank-arrows button:hover{background:rgba(0,212,255,.22);color:var(--primary);border-color:rgba(0,212,255,.42)}
+
+/* FEEDBACK */
+.fb-box{margin-top:1.6rem;padding:1.1rem 1.6rem;border-radius:14px;font-size:.98rem;
+  display:none;animation:fadeIn .3s ease;line-height:1.55}
+.fb-box.show{display:block}
+.fb-ok{background:rgba(0,255,138,.08);border:1px solid rgba(0,255,138,.32);color:#5affa5}
+.fb-bad{background:rgba(255,51,102,.08);border:1px solid rgba(255,51,102,.32);color:#ff8fa8}
+
+/* NAV */
+.q-nav{display:flex;justify-content:flex-end;margin-top:1.6rem;gap:1rem}
+.btn-verify{background:rgba(0,212,255,.15);color:var(--primary);border:2px solid rgba(0,212,255,.42);
+  padding:.75rem 1.9rem;border-radius:50px;font-family:'Rajdhani',sans-serif;
+  font-size:1rem;font-weight:700;cursor:pointer;transition:all .3s}
+.btn-verify:hover:not([disabled]){background:rgba(0,212,255,.28);transform:translateY(-2px)}
+.btn-verify[disabled]{opacity:.35;cursor:default}
+.btn-next{background:linear-gradient(135deg,#00d4ff,#7b2ff7);color:#fff;border:none;
+  padding:.75rem 2.2rem;border-radius:50px;font-family:'Rajdhani',sans-serif;
+  font-size:1rem;font-weight:700;cursor:pointer;transition:all .3s;letter-spacing:.04em}
+.btn-next:hover:not([disabled]){transform:translateY(-2px);box-shadow:0 0 24px rgba(0,212,255,.42)}
+.btn-next[disabled]{opacity:.3;cursor:default}
+
+.instr{font-size:.88rem;color:var(--dim);font-style:italic;margin-bottom:1.1rem}
+
+/* ══════════ RESULTS ══════════ */
+#s-results{align-items:center;justify-content:center;padding:2rem}
+.res-card{background:var(--card);border:1px solid rgba(255,255,255,.09);border-radius:26px;
+  padding:3rem 2.5rem;max-width:680px;width:100%;text-align:center;
+  box-shadow:0 0 100px rgba(123,47,247,.2);animation:fadeUp .5s ease}
+.res-emoji{font-size:4rem;margin-bottom:.7rem}
+.res-student{font-family:'Orbitron',sans-serif;color:var(--primary);font-size:1.4rem;margin-bottom:.3rem}
+.res-sub{color:var(--dim);margin-bottom:2rem;font-size:1rem}
+
+/* Grade ring */
+.score-ring{width:170px;height:170px;border-radius:50%;margin:0 auto 1.6rem;
+  border:4px solid transparent;
+  background:linear-gradient(var(--card),var(--card)) padding-box,
+             linear-gradient(135deg,#00d4ff,#7b2ff7) border-box;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 0 40px rgba(0,212,255,.15)}
+.score-grade-num{font-family:'Orbitron',sans-serif;font-size:3rem;font-weight:900;
+  background:linear-gradient(135deg,#00d4ff,#7b2ff7);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.score-grade-label{font-size:.75rem;color:var(--dim);letter-spacing:.1em}
+.score-pts{font-size:.82rem;color:var(--dim);margin-bottom:1rem}
+
+.grade-pill{display:inline-block;padding:.5rem 1.8rem;border-radius:50px;
+  font-family:'Orbitron',sans-serif;font-size:.95rem;font-weight:700;
+  margin-bottom:1.6rem;border:2px solid}
+
+.breakdown{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin:1.3rem 0;text-align:left}
+@media(max-width:500px){.breakdown{grid-template-columns:1fr}}
+.bk-item{background:rgba(255,255,255,.04);border-radius:13px;padding:1rem 1.1rem}
+.bk-name{font-size:.77rem;color:var(--dim);font-weight:700;margin-bottom:.55rem;text-transform:uppercase;letter-spacing:.05em}
+.bk-bar{height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin-bottom:.35rem}
+.bk-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--primary),var(--secondary))}
+.bk-val{font-size:.82rem;color:var(--txt);font-weight:600}
+
+.res-btns{display:flex;flex-wrap:wrap;gap:.9rem;justify-content:center;margin-top:1.4rem}
+.btn-pdf{background:linear-gradient(135deg,#ff6b35,#f7c427);color:#fff;border:none;
+  padding:1rem 2.4rem;border-radius:50px;font-family:'Orbitron',sans-serif;
+  font-size:.85rem;font-weight:700;cursor:pointer;transition:all .3s;letter-spacing:.05em}
+.btn-pdf:hover{transform:translateY(-3px);box-shadow:0 0 34px rgba(255,107,53,.42)}
+.btn-retry{background:transparent;color:var(--primary);border:2px solid var(--primary);
+  padding:1rem 2.4rem;border-radius:50px;font-family:'Orbitron',sans-serif;
+  font-size:.85rem;font-weight:700;cursor:pointer;transition:all .3s;letter-spacing:.05em}
+.btn-retry:hover{background:rgba(0,212,255,.1);transform:translateY(-2px)}
+.res-footer{margin-top:2rem;font-size:.78rem;color:var(--dim)}
+.res-footer strong{color:var(--primary)}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.03)}100%{transform:scale(1)}}
+
+/* TOPIC TRANSITION */
+.topic-transition{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+  background:rgba(5,9,26,.97);animation:fadeIn .3s ease;pointer-events:none}
+.tt-inner{text-align:center;animation:fadeUp .5s ease}
+.tt-icon{font-size:4.5rem;margin-bottom:.9rem}
+.tt-label{font-size:.78rem;color:var(--dim);letter-spacing:.22em;text-transform:uppercase;margin-bottom:.4rem}
+.tt-title{font-family:'Orbitron',sans-serif;font-size:1.8rem;font-weight:700;color:var(--primary)}
+.tt-bar{width:220px;height:3px;background:rgba(255,255,255,.1);border-radius:2px;margin:.9rem auto 0;overflow:hidden}
+.tt-progress{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));
+  border-radius:2px;width:0%;transition:width 1.5s ease}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+
+<!-- ══ LANDING ══ -->
+<div id="s-landing" class="screen on">
+  <div class="land-wrap">
+    <div class="badge">⚡ EVALUACIÓN ACADÉMICA INTERACTIVA · INVESTIGACIÓN CIENTÍFICA</div>
+
+    <h1 class="main-title">Evaluando la<br>Indexación</h1>
+    <p class="main-sub">Sistema de Evaluación sobre Indexación de Revistas Científicas</p>
+    <p class="main-sub2">15 preguntas interactivas · 5 temas · Calificación 1–5 · Resultado en PDF</p>
+
+    <div class="chips">
+      <div class="chip"><span class="ic">📚</span>Indexación de Revistas</div>
+      <div class="chip"><span class="ic">⚖️</span>JCR · SJR · Publindex</div>
+      <div class="chip"><span class="ic">🌍</span>Cuartiles Q1–Q4</div>
+      <div class="chip"><span class="ic">🇨🇴</span>Categorías Colombia</div>
+      <div class="chip"><span class="ic">🎯</span>Revista Objetivo</div>
+    </div>
+
+    <button class="btn-start" onclick="goName()">INICIAR EVALUACIÓN →</button>
+
+    <div class="author-section">
+      <div class="author-card">
+        <div class="author-avatar">👨‍🏫</div>
+        <div class="author-info">
+          <div class="author-label">Elaborado por</div>
+          <div class="author-name">Oscar Ivan Vargas Pineda</div>
+          <div class="author-role">Asistido por Inteligencia Artificial · 2026</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ NAME ══ -->
+<div id="s-name" class="screen">
+  <div class="name-card" style="margin:auto">
+    <div style="font-size:3.5rem;margin-bottom:1rem">🧑‍🎓</div>
+    <h2>¡Bienvenido/a!</h2>
+    <p>Ingresa tu nombre completo. Aparecerá en tu certificado al finalizar.</p>
+    <div class="inp-wrap">
+      <label>NOMBRE COMPLETO</label>
+      <input id="inp-name" type="text" placeholder="Ej: María García López" autocomplete="off">
+    </div>
+    <button class="btn-go" onclick="startQuiz()">COMENZAR PRUEBA ▶</button>
+  </div>
+</div>
+
+<!-- ══ QUIZ ══ -->
+<div id="s-quiz" class="screen">
+  <div class="quiz-inner">
+    <div class="qhdr">
+      <div class="dots" id="dots"></div>
+      <div class="score-badge">★ <span id="live-pts">0</span> pts</div>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+    <div id="q-container"></div>
+  </div>
+</div>
+
+<!-- ══ RESULTS ══ -->
+<div id="s-results" class="screen">
+  <div class="res-card">
+    <div class="res-emoji" id="r-emoji">🏆</div>
+    <div class="res-student" id="r-name"></div>
+    <div class="res-sub">Evaluación Completada</div>
+    <div class="score-ring">
+      <div class="score-grade-num" id="r-grade-num">0.0</div>
+      <div class="score-grade-label">CALIFICACIÓN</div>
+    </div>
+    <div class="score-pts" id="r-pts-detail"></div>
+    <div class="grade-pill" id="r-grade"></div>
+    <div class="breakdown" id="r-breakdown"></div>
+    <div class="res-btns">
+      <button class="btn-pdf" onclick="genPDF()">📄 DESCARGAR CERTIFICADO PDF</button>
+      <button class="btn-retry" onclick="retry()">🔄 INTENTAR DE NUEVO</button>
+    </div>
+    <div class="res-footer">
+      Elaborado por <strong>Oscar Ivan Vargas Pineda</strong> · Asistido por Inteligencia Artificial
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════ PARTICLES ═══════════ */
+(function(){
+  const c=document.getElementById('bg-canvas'),ctx=c.getContext('2d');
+  let W,H,pts=[];
+  function resize(){W=c.width=innerWidth;H=c.height=innerHeight}
+  resize();addEventListener('resize',resize);
+  class P{
+    reset(){this.x=Math.random()*W;this.y=Math.random()*H;
+      this.r=Math.random()*1.8+.4;
+      this.vx=(Math.random()-.5)*.35;this.vy=-(Math.random()*.4+.08);
+      this.a=Math.random()*.5+.1;this.clr=Math.random()>.5?'0,212,255':'123,47,247'}
+    constructor(){this.reset()}
+    tick(){this.x+=this.vx;this.y+=this.vy;if(this.y<-5||this.x<-5||this.x>W+5)this.reset()}
+    draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=`rgba(${this.clr},${this.a})`;ctx.fill()}
+  }
+  function grid(){
+    ctx.strokeStyle='rgba(0,212,255,.025)';ctx.lineWidth=1;
+    for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+    for(let y=0;y<H;y+=60){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  }
+  for(let i=0;i<90;i++)pts.push(new P());
+  function loop(){ctx.clearRect(0,0,W,H);grid();pts.forEach(p=>{p.tick();p.draw()});requestAnimationFrame(loop)}
+  loop();
+})();
+
+/* ═══════════ DATA ═══════════ */
+const TOPICS={t1:'Indexación de Revistas',t2:'JCR · SJR · Publindex',t3:'Cuartiles Internacionales',t4:'Categorías en Colombia',t5:'Revista Objetivo'};
+const TOPIC_ICONS={t1:'📚',t2:'⚖️',t3:'🌍',t4:'🇨🇴',t5:'🎯'};
+const TOPIC_MAX={t1:30,t2:40,t3:30,t4:20,t5:30};
+
+const QS=[
+{id:1,tk:'t1',type:'mc',pts:10,
+  q:'¿Qué significa que una revista científica esté <em>indexada</em>?',
+  opts:[
+    {ic:'🗃️',t:'Está incluida en bases de datos o sistemas reconocidos que evalúan su calidad y aseguran su visibilidad académica'},
+    {ic:'📄',t:'Tiene un número de páginas asignado por el editor para cada número'},
+    {ic:'🏠',t:'Solo puede publicar artículos de autores de una misma institución'},
+    {ic:'💳',t:'Cobra tarifas de procesamiento (APC) obligatorias a todos los autores'}
+  ],correct:0,
+  fb:'✅ La <strong>indexación</strong> implica que la revista ha sido evaluada y aceptada en sistemas de referencia académica (Scopus, WoS, Publindex, etc.), garantizando visibilidad, trazabilidad y calidad editorial.'
+},
+{id:2,tk:'t1',type:'tf',pts:10,
+  q:'¿Verdadero o Falso?\n<em>"Una revista indexada en Scopus necesariamente también está registrada en Web of Science (JCR)."</em>',
+  correct:false,
+  fbT:'❌ Incorrecto — son sistemas independientes con criterios distintos',
+  fbF:'✅ Correcto — Scopus (Elsevier) y WoS (Clarivate) son bases de datos independientes.',
+  fb:'✅ <strong>FALSO.</strong> Scopus y Web of Science son plataformas separadas con comités de selección propios. Una revista puede estar en ambas, en una sola, o en ninguna.'
+},
+{id:3,tk:'t1',type:'mc',pts:10,
+  q:'¿Cuál de las siguientes opciones <u>NO</u> es un beneficio directo de publicar en una revista indexada de alto impacto?',
+  opts:[
+    {ic:'👁️',t:'Mayor visibilidad y probabilidad de ser citado por la comunidad científica'},
+    {ic:'⚡',t:'El artículo es aprobado sin revisión por pares por ser de una institución reconocida'},
+    {ic:'🏅',t:'Reconocimiento académico e institucional del trabajo realizado'},
+    {ic:'📊',t:'Acceso a métricas bibliométricas del artículo (citas, Altmetric, etc.)'}
+  ],correct:1,
+  fb:'✅ Las revistas indexadas <strong>siempre</strong> mantienen la revisión por pares. La indexación certifica la calidad editorial, pero no elimina el arbitraje científico, que es irrenunciable.'
+},
+{id:4,tk:'t2',type:'match',pts:10,
+  q:'Conecta cada sistema de indexación con su organización gestora:',
+  instr:'Haz clic en un elemento de la izquierda, luego en su par de la derecha.',
+  left:['JCR – Journal Citation Reports','SJR – SCImago Journal Rank','Publindex'],
+  right:['Clarivate Analytics / Web of Science','Elsevier / Scopus – SCImago Research Group','MinCiencias – Ministerio de Ciencia de Colombia'],
+  correct:{0:0,1:1,2:2},
+  fb:'✅ <strong>JCR</strong>→Clarivate/WoS · <strong>SJR</strong>→Elsevier/Scopus · <strong>Publindex</strong>→MinCiencias. Conocer quién gestiona cada sistema es clave para interpretar sus métricas.'
+},
+{id:5,tk:'t2',type:'mc',pts:10,
+  q:'¿Cuál es la diferencia fundamental entre el <em>Factor de Impacto</em> (JCR) y el indicador <em>SJR</em>?',
+  opts:[
+    {ic:'📊',t:'JCR cuenta todas las citas por igual; SJR las pondera según el prestigio de la revista que cita (similar al PageRank)'},
+    {ic:'💰',t:'JCR es de acceso libre y SJR requiere suscripción institucional de pago'},
+    {ic:'🌎',t:'SJR solo incluye revistas de América Latina e Iberoamérica'},
+    {ic:'🔬',t:'JCR únicamente mide revistas de ciencias exactas y naturales'}
+  ],correct:0,
+  fb:'✅ El <strong>SJR</strong> aplica un algoritmo tipo PageRank: una cita de una revista muy influyente "vale más". El <strong>IF del JCR</strong> divide el total de citas entre artículos publicados, sin ponderar el origen.'
+},
+{id:6,tk:'t2',type:'mc',pts:10,
+  q:'¿Qué es <strong>Publindex</strong> y cuál es su función principal en el sistema científico colombiano?',
+  opts:[
+    {ic:'🏛️',t:'El sistema oficial colombiano (MinCiencias) de indexación y categorización de revistas científicas nacionales según criterios de calidad editorial e impacto'},
+    {ic:'🌍',t:'Una base de datos internacional equivalente a Scopus para publicaciones en español'},
+    {ic:'📈',t:'Una herramienta para calcular el factor de impacto de revistas colombianas en JCR'},
+    {ic:'📖',t:'Un repositorio nacional de tesis doctorales y trabajos de grado'}
+  ],correct:0,
+  fb:'✅ <strong>Publindex</strong> es administrado por MinCiencias y reconoce las revistas científicas colombianas con categorías propias (A1, A2, B, C), articuladas con los índices internacionales.'
+},
+{id:7,tk:'t2',type:'dd',pts:10,
+  q:'Arrastra cada característica o métrica al sistema de indexación al que pertenece:',
+  instr:'Arrastra o haz clic en un elemento para seleccionarlo, luego haz clic en la zona de destino.',
+  items:[
+    {t:'Factor de Impacto (IF)',z:'jcr'},
+    {t:'Indicador SJR (prestigio ponderado)',z:'sjr'},
+    {t:'Categorías A1, A2, B, C',z:'pub'},
+    {t:'Percentiles y cuartiles en WoS',z:'jcr'},
+    {t:'Cites per Doc (2 años)',z:'sjr'},
+    {t:'Vinculado a MEN-CESU Colombia',z:'pub'}
+  ],
+  zones:[
+    {id:'jcr',lbl:'📊 JCR / Web of Science'},
+    {id:'sjr',lbl:'📉 SJR / Scopus'},
+    {id:'pub',lbl:'🇨🇴 Publindex / MinCiencias'}
+  ],
+  fb:'✅ <strong>JCR</strong> usa IF y percentiles, <strong>SJR</strong> usa indicador SJR y H-index, <strong>Publindex</strong> usa categorías A1/A2/B/C articuladas con los índices internacionales.'
+},
+{id:8,tk:'t3',type:'rank',pts:10,
+  q:'Ordena los cuartiles de <strong>mayor (1) a menor (4)</strong> impacto internacional dentro de una categoría temática:',
+  instr:'Arrastra los elementos o usa las flechas ▲▼ para ordenarlos correctamente.',
+  items:['Q3 – Tercer cuartil','Q1 – Primer cuartil','Q4 – Cuarto cuartil','Q2 – Segundo cuartil'],
+  correctOrder:[1,3,0,2],
+  fb:'✅ Orden correcto: <strong>Q1 > Q2 > Q3 > Q4</strong>. El Q1 agrupa el 25% de revistas con mayor impacto en su área. Estar en Q1 es el máximo reconocimiento internacional.'
+},
+{id:9,tk:'t3',type:'mc',pts:10,
+  q:'Una revista está clasificada en <strong>Q2</strong> de su categoría temática en Scopus. ¿Qué significa esto exactamente?',
+  opts:[
+    {ic:'📈',t:'Se encuentra entre el 25% y el 50% de las revistas con mayor impacto en su área temática específica'},
+    {ic:'🥈',t:'Es la segunda revista más importante a nivel mundial en su disciplina'},
+    {ic:'🔢',t:'Tiene dos factores de impacto calculados por métodos diferentes'},
+    {ic:'❓',t:'Publicó exactamente dos cuarteles (mitad) de los artículos de su área ese año'}
+  ],correct:0,
+  fb:'✅ Los cuartiles dividen el total de revistas de una categoría en <strong>4 grupos iguales</strong>. Q2 ocupa el segundo grupo más alto (25-50% superior). Es un nivel de impacto relevante y reconocido.'
+},
+{id:10,tk:'t3',type:'tf',pts:10,
+  q:'¿Verdadero o Falso?\n<em>"Una misma revista puede estar en Q1 en una categoría temática y en Q2 o Q3 en otra categoría diferente simultáneamente."</em>',
+  correct:true,
+  fbT:'✅ Correcto — los cuartiles son relativos a cada categoría temática. Una revista multidisciplinar se evalúa por separado en cada área.',
+  fbF:'❌ Incorrecto — los cuartiles dependen de la categoría temática, no son un valor absoluto de la revista.',
+  fb:'✅ <strong>VERDADERO.</strong> Los cuartiles son relativos. Una revista puede ser Q1 en "Epidemiología" y Q3 en "Medicina General", comparándose con conjuntos de revistas distintos.'
+},
+{id:11,tk:'t4',type:'rank',pts:10,
+  q:'Ordena las categorías de <strong>Publindex</strong> de <strong>mayor (1) a menor (4)</strong> reconocimiento científico:',
+  instr:'Arrastra los elementos o usa las flechas ▲▼ para ordenarlos de mayor a menor.',
+  items:['Categoría B','Categoría A1','Categoría C','Categoría A2'],
+  correctOrder:[1,3,0,2],
+  fb:'✅ Orden correcto: <strong>A1 > A2 > B > C</strong>. Las revistas A1 son las de mayor excelencia, generalmente indexadas en bases internacionales con buen cuartil.'
+},
+{id:12,tk:'t4',type:'mc',pts:10,
+  q:'¿Qué criterio diferencia principalmente una revista <strong>A1</strong> de una <strong>A2</strong> en Publindex?',
+  opts:[
+    {ic:'🌍',t:'Estar indexada en bases internacionales de alto reconocimiento (Scopus/WoS) con buen posicionamiento en cuartiles'},
+    {ic:'📝',t:'Publicar un mayor número de artículos por año que las revistas A2'},
+    {ic:'📅',t:'Tener más de 10 años de trayectoria editorial continua e ininterrumpida'},
+    {ic:'🇬🇧',t:'Publicar exclusivamente artículos en idioma inglés con resúmenes en español'}
+  ],correct:0,
+  fb:'✅ La categoría <strong>A1</strong> exige estar en Scopus o WoS con posicionamiento en cuartiles Q1 o Q2. La integración con índices internacionales de alto impacto es el criterio diferenciador.'
+},
+{id:13,tk:'t5',type:'mc',pts:10,
+  q:'¿Cuál es el <strong>primer paso</strong> más recomendado para identificar la revista objetivo adecuada para un artículo?',
+  opts:[
+    {ic:'🔍',t:'Analizar qué revistas citaron los artículos de la propia bibliografía del trabajo para encontrar dónde publica tu comunidad científica'},
+    {ic:'🚀',t:'Elegir siempre la revista con el factor de impacto más alto disponible en el área'},
+    {ic:'📮',t:'Enviar simultáneamente a varias revistas para acelerar el proceso de publicación'},
+    {ic:'🗣️',t:'Preguntar a colegas su preferencia sin revisar el alcance de la revista'}
+  ],correct:0,
+  fb:'✅ Analizar tu propia bibliografía es el método más efectivo: revela dónde publica tu comunidad, qué revistas son relevantes para tu tema y cuáles ya publicaron trabajos similares.'
+},
+{id:14,tk:'t5',type:'dd',pts:10,
+  q:'Clasifica estos criterios de selección de revista en la categoría que corresponda:',
+  instr:'Arrastra o selecciona cada criterio y colócalo en su categoría correcta.',
+  items:[
+    {t:'Factor de Impacto / Cuartil',z:'imp'},
+    {t:'Alcance y temática (scope)',z:'per'},
+    {t:'Tiempo promedio de revisión',z:'op'},
+    {t:'Audiencia objetivo del artículo',z:'per'},
+    {t:'Política de acceso abierto (OA)',z:'op'},
+    {t:'Posición en rankings internacionales',z:'imp'}
+  ],
+  zones:[
+    {id:'imp',lbl:'📊 Criterios de Impacto'},
+    {id:'per',lbl:'🎯 Criterios de Pertinencia'},
+    {id:'op',lbl:'⚙️ Criterios Operativos'}
+  ],
+  fb:'✅ <strong>Impacto</strong>: visibilidad del trabajo. <strong>Pertinencia</strong>: adecuación del artículo a la audiencia. <strong>Operativos</strong>: viabilidad práctica del proceso de publicación.'
+},
+{id:15,tk:'t5',type:'mc',pts:10,
+  q:'¿Qué herramienta es más útil para identificar la revista objetivo correcta antes de enviar un manuscrito?',
+  opts:[
+    {ic:'🤖',t:'Journal Finder / Journal Suggester (Clarivate, Elsevier, Springer): sugieren revistas adecuadas analizando el abstract o palabras clave del artículo'},
+    {ic:'📧',t:'Enviar un correo al editor preguntando si el tema es de su interés antes de revisar el alcance'},
+    {ic:'📱',t:'Revisar el número de seguidores de la revista en redes sociales como indicador de impacto'},
+    {ic:'📖',t:'Seleccionar la revista que más coincida con el título del artículo sin revisar el scope detallado'}
+  ],correct:0,
+  fb:'✅ <strong>Clarivate Journal Finder</strong>, <strong>Elsevier Journal Finder</strong> y <strong>Springer Journal Suggester</strong> analizan el abstract y sugieren revistas relevantes con información de scope, métricas y tiempos de revisión.'
+}
+];
+
+/* ═══════════ STATE ═══════════ */
+let S={
+  name:'',cur:0,score:0,
+  topicPts:{t1:0,t2:0,t3:0,t4:0,t5:0},
+  answered:false,selLeft:null,matches:{},matchDone:0,
+  dragItem:null,selDDItem:null,_dotState:{}
+};
+
+/* ═══════════ GRADE SCALE 1–5 ═══════════ */
+function calcGrade(score,max){
+  const g=1+(score/max)*4;
+  return Math.round(g*10)/10;
+}
+function gradeInfo(g){
+  if(g>=4.5)return{label:'SOBRESALIENTE',emoji:'🏆',gc:'#ffd700'}
+  if(g>=4.0)return{label:'EXCELENTE',emoji:'⭐',gc:'#00ff8a'}
+  if(g>=3.0)return{label:'APROBADO',emoji:'✅',gc:'#00d4ff'}
+  if(g>=2.0)return{label:'EN PROCESO',emoji:'📚',gc:'#ffaa00'}
+  return{label:'NECESITA REFUERZO',emoji:'💪',gc:'#ff3366'}
+}
+
+/* ═══════════ NAVIGATION ═══════════ */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+function goName(){show('s-name');setTimeout(()=>document.getElementById('inp-name').focus(),300)}
+document.getElementById('inp-name').addEventListener('keypress',e=>{if(e.key==='Enter')startQuiz()});
+
+function startQuiz(){
+  const n=document.getElementById('inp-name').value.trim();
+  const inp=document.getElementById('inp-name');
+  if(n.length<3){
+    inp.classList.add('shake');setTimeout(()=>inp.classList.remove('shake'),500);
+    inp.style.borderColor='var(--err)';inp.placeholder='Por favor ingresa tu nombre completo...';
+    return;
+  }
+  S={name:n,cur:0,score:0,topicPts:{t1:0,t2:0,t3:0,t4:0,t5:0},
+    answered:false,selLeft:null,matches:{},matchDone:0,dragItem:null,selDDItem:null,_dotState:{}};
+  show('s-quiz');buildDots();renderQ();
+}
+
+/* ═══════════ DOTS ═══════════ */
+function buildDots(){
+  const c=document.getElementById('dots');c.innerHTML='';
+  QS.forEach((_,i)=>{const d=document.createElement('div');d.className='dot';d.id='dot'+i;c.appendChild(d)});
+}
+function updateHUD(){
+  document.getElementById('prog').style.width=(S.cur/QS.length*100)+'%';
+  document.getElementById('live-pts').textContent=S.score;
+  QS.forEach((_,i)=>{
+    const d=document.getElementById('dot'+i);if(!d)return;
+    d.className='dot';
+    if(i<S.cur)d.classList.add(S._dotState[i]||'ok');
+    else if(i===S.cur)d.classList.add('cur');
+  });
+}
+
+/* ═══════════ TOPIC TRANSITION ═══════════ */
+function topicTransition(tk,cb){
+  const div=document.createElement('div');div.className='topic-transition';
+  div.innerHTML=`<div class="tt-inner">
+    <div class="tt-icon">${TOPIC_ICONS[tk]}</div>
+    <div class="tt-label">Nuevo Tema</div>
+    <div class="tt-title">${TOPICS[tk]}</div>
+    <div class="tt-bar"><div class="tt-progress" id="tt-p"></div></div>
+  </div>`;
+  document.body.appendChild(div);
+  setTimeout(()=>document.getElementById('tt-p').style.width='100%',50);
+  setTimeout(()=>{div.remove();cb()},1800);
+}
+
+/* ═══════════ RENDER QUESTION ═══════════ */
+function renderQ(){
+  if(S.cur>=QS.length){showResults();return}
+  S.answered=false;S.selLeft=null;S.matches={};S.matchDone=0;S.dragItem=null;S.selDDItem=null;
+  const q=QS[S.cur];updateHUD();
+  const prevTk=S.cur>0?QS[S.cur-1].tk:null;
+  if(prevTk&&prevTk!==q.tk)topicTransition(q.tk,()=>buildCard(q));
+  else buildCard(q);
+}
+
+function buildCard(q){
+  const con=document.getElementById('q-container');con.innerHTML='';
+  const card=document.createElement('div');card.className='qcard';
+  let body='';
+  if(q.type==='mc')body=mcHTML(q);
+  else if(q.type==='tf')body=tfHTML(q);
+  else if(q.type==='match')body=matchHTML(q);
+  else if(q.type==='dd')body=ddHTML(q);
+  else if(q.type==='rank')body=rankHTML(q);
+  card.innerHTML=`
+    <div class="topic-pill">${TOPIC_ICONS[q.tk]} ${TOPICS[q.tk]}</div>
+    <div class="q-num">PREGUNTA ${S.cur+1} DE ${QS.length} &nbsp;·&nbsp; ${q.pts} PUNTOS</div>
+    <div class="q-text">${q.q}</div>
+    ${body}
+    <div class="fb-box" id="fb"></div>
+    <div class="q-nav" id="qnav">
+      ${q.type==='dd'||q.type==='rank'?`<button class="btn-verify" id="btn-ver" onclick="verify()">VERIFICAR ✓</button>`:''}
+      <button class="btn-next" id="btn-nxt" disabled onclick="nextQ()">${S.cur<QS.length-1?'SIGUIENTE →':'VER RESULTADOS ★'}</button>
+    </div>`;
+  con.appendChild(card);
+  if(q.type==='mc')attachMC(q);
+  else if(q.type==='tf')attachTF(q);
+  else if(q.type==='match')attachMatch(q);
+  else if(q.type==='dd')attachDD(q);
+  else if(q.type==='rank')attachRank(q);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ── MC ── */
+function mcHTML(q){
+  const L=['A','B','C','D'];
+  return `<div class="mc-grid">${q.opts.map((o,i)=>`
+    <button class="mc-opt" data-i="${i}">
+      <div class="opt-letter">${L[i]}</div>
+      <span>${o.ic} ${o.t}</span>
+    </button>`).join('')}</div>`;
+}
+function attachMC(q){
+  document.querySelectorAll('.mc-opt').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      if(S.answered)return;S.answered=true;
+      const i=+btn.dataset.i,ok=i===q.correct;
+      document.querySelectorAll('.mc-opt').forEach(b=>{
+        b.setAttribute('disabled','');const bi=+b.dataset.i;
+        if(bi===q.correct)b.classList.add('correct');
+        else if(bi===i&&!ok)b.classList.add('wrong');
+      });
+      addScore(ok?q.pts:0,q);showFB(q.fb,ok);
+    });
+  });
+}
+
+/* ── TF ── */
+function tfHTML(q){
+  return `<p class="instr">Selecciona tu respuesta:</p>
+  <div class="tf-grid">
+    <button class="tf-btn tf-t" id="tf-T">✅ VERDADERO</button>
+    <button class="tf-btn tf-f" id="tf-F">❌ FALSO</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.6rem">
+    <p class="tf-hint" id="hint-T">${q.fbT||''}</p>
+    <p class="tf-hint" id="hint-F">${q.fbF||''}</p>
+  </div>`;
+}
+function attachTF(q){
+  ['T','F'].forEach(v=>{
+    document.getElementById('tf-'+v).addEventListener('click',()=>{
+      if(S.answered)return;S.answered=true;
+      const ans=v==='T',ok=ans===q.correct;
+      ['T','F'].forEach(x=>document.getElementById('tf-'+x).setAttribute('disabled',''));
+      const btn=document.getElementById('tf-'+v);
+      btn.style.background=ok?'rgba(0,255,138,.15)':'rgba(255,51,102,.15)';
+      btn.style.borderColor=ok?'var(--ok)':'var(--err)';
+      if(!ok){const cv=q.correct?'T':'F';const cb=document.getElementById('tf-'+cv);
+        cb.style.background='rgba(0,255,138,.15)';cb.style.borderColor='var(--ok)';}
+      addScore(ok?q.pts:0,q);showFB(q.fb,ok);
+    });
+  });
+}
+
+/* ── MATCH ── */
+function matchHTML(q){
+  const rOrder=[...q.right.map((_,i)=>i)];
+  for(let i=rOrder.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rOrder[i],rOrder[j]]=[rOrder[j],rOrder[i]]}
+  return `<p class="instr">${q.instr}</p>
+  <div class="match-wrap">
+    <div class="match-col" id="m-left">
+      ${q.left.map((t,i)=>`<div class="match-item" data-i="${i}" data-s="L">${t}</div>`).join('')}
+    </div>
+    <div class="match-col" id="m-right">
+      ${rOrder.map(ri=>`<div class="match-item" data-i="${ri}" data-s="R">${q.right[ri]}</div>`).join('')}
+    </div>
+  </div>
+  <p class="match-count">Emparejados: <span id="m-cnt">0</span> de ${q.left.length}</p>`;
+}
+function attachMatch(q){
+  document.querySelectorAll('.match-item[data-s="L"]').forEach(el=>{
+    el.addEventListener('click',()=>{
+      if(el.classList.contains('matched'))return;
+      document.querySelectorAll('.match-item[data-s="L"]').forEach(x=>x.classList.remove('sel-left'));
+      el.classList.add('sel-left');S.selLeft=+el.dataset.i;
+    });
+  });
+  document.querySelectorAll('.match-item[data-s="R"]').forEach(el=>{
+    el.addEventListener('click',()=>{
+      if(el.classList.contains('matched')||S.selLeft===null)return;
+      const li=S.selLeft,ri=+el.dataset.i,ok=q.correct[li]===ri;
+      if(ok){
+        document.querySelector(`.match-item[data-s="L"][data-i="${li}"]`).classList.replace('sel-left','matched');
+        el.classList.add('matched');S.matches[li]=ri;S.matchDone++;
+        document.getElementById('m-cnt').textContent=S.matchDone;
+        if(S.matchDone===q.left.length){S.answered=true;addScore(q.pts,q);showFB(q.fb,true);}
+      }else{
+        el.classList.add('wrong-match');setTimeout(()=>el.classList.remove('wrong-match'),400);
+        document.querySelector(`.match-item[data-s="L"][data-i="${li}"]`).classList.remove('sel-left');
+      }
+      S.selLeft=null;
+    });
+  });
+}
+
+/* ── DD ── */
+function ddHTML(q){
+  return `<p class="instr">${q.instr}</p>
+  <div class="dd-layout">
+    <div class="dd-pool" id="dd-pool">
+      ${q.items.map((it,i)=>`<div class="dd-item" draggable="true" data-i="${i}" data-z="${it.z}">${it.t}</div>`).join('')}
+    </div>
+    <div class="dd-zones">
+      ${q.zones.map(z=>`
+        <div class="dd-zone" id="zone-${z.id}" data-z="${z.id}">
+          <div class="dd-zone-lbl">${z.lbl}</div>
+          <div class="dd-placed" id="zp-${z.id}"></div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+function attachDD(q){
+  document.querySelectorAll('.dd-item').forEach(el=>addDDItem(el,q));
+  document.querySelectorAll('.dd-zone').forEach(zone=>{
+    zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag-over')});
+    zone.addEventListener('dragleave',()=>zone.classList.remove('drag-over'));
+    zone.addEventListener('drop',e=>{
+      e.preventDefault();zone.classList.remove('drag-over');
+      if(!S.dragItem)return;placeItem(S.dragItem,zone.dataset.z,q);S.dragItem=null;
+    });
+    zone.addEventListener('click',()=>{
+      if(!S.selDDItem)return;placeItem(S.selDDItem,zone.dataset.z,q);S.selDDItem=null;
+    });
+  });
+}
+function addDDItem(el,q){
+  el.addEventListener('dragstart',e=>{S.dragItem=el;el.classList.add('dragging');e.dataTransfer.effectAllowed='move'});
+  el.addEventListener('dragend',()=>{el.classList.remove('dragging');S.dragItem=null});
+  el.addEventListener('click',()=>{
+    if(S.answered)return;
+    if(S.selDDItem===el){el.classList.remove('sel-drag');S.selDDItem=null;return}
+    document.querySelectorAll('.dd-item').forEach(x=>x.classList.remove('sel-drag'));
+    el.classList.add('sel-drag');S.selDDItem=el;
+  });
+}
+function placeItem(el,zoneId,q){
+  if(S.answered)return;
+  const pool=document.getElementById('dd-pool'),zp=document.getElementById('zp-'+zoneId);
+  const chip=document.createElement('div');
+  chip.className='dd-placed-item';chip.textContent=el.textContent;
+  chip.dataset.correct=el.dataset.z;chip.dataset.zone=zoneId;chip.title='Clic para devolver';
+  chip.addEventListener('click',()=>{
+    if(S.answered)return;
+    const ni=document.createElement('div');ni.className='dd-item';ni.draggable=true;
+    ni.dataset.i=el.dataset.i;ni.dataset.z=el.dataset.z;ni.textContent=chip.textContent;
+    pool.appendChild(ni);addDDItem(ni,q);chip.remove();updVerify();
+  });
+  zp.appendChild(chip);el.remove();el.classList.remove('sel-drag');S.selDDItem=null;updVerify();
+}
+function updVerify(){
+  const pool=document.getElementById('dd-pool'),btn=document.getElementById('btn-ver');
+  if(btn)btn.disabled=pool.children.length>0;
+}
+
+/* ── RANK ── */
+function rankHTML(q){
+  return `<p class="instr">${q.instr}</p>
+  <div class="rank-list" id="rank-list">
+    ${q.items.map((it,i)=>`
+      <div class="rank-item" draggable="true" data-v="${it}">
+        <div class="rank-num">${i+1}</div>
+        <span class="rank-txt">${it}</span>
+        <div class="rank-arrows">
+          <button onclick="rankMove(this,'up')">▲</button>
+          <button onclick="rankMove(this,'down')">▼</button>
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+function attachRank(q){
+  const list=document.getElementById('rank-list');let dragSrc=null;
+  list.querySelectorAll('.rank-item').forEach(item=>{
+    item.addEventListener('dragstart',e=>{dragSrc=item;item.classList.add('dragging');e.dataTransfer.effectAllowed='move'});
+    item.addEventListener('dragend',()=>{item.classList.remove('dragging');updateRankNums()});
+    item.addEventListener('dragover',e=>{
+      e.preventDefault();if(item===dragSrc)return;
+      const rect=item.getBoundingClientRect(),mid=rect.top+rect.height/2;
+      if(e.clientY<mid)list.insertBefore(dragSrc,item);else list.insertBefore(dragSrc,item.nextSibling);
+    });
+  });
+}
+function rankMove(btn,dir){
+  const item=btn.closest('.rank-item'),list=document.getElementById('rank-list');
+  if(dir==='up'&&item.previousElementSibling)list.insertBefore(item,item.previousElementSibling);
+  else if(dir==='down'&&item.nextElementSibling)list.insertBefore(item.nextElementSibling,item);
+  updateRankNums();
+}
+function updateRankNums(){
+  document.querySelectorAll('.rank-item').forEach((el,i)=>{const n=el.querySelector('.rank-num');if(n)n.textContent=i+1});
+}
+
+/* ── VERIFY ── */
+function verify(){
+  const q=QS[S.cur];if(S.answered)return;S.answered=true;
+  if(q.type==='dd')verifyDD(q);else if(q.type==='rank')verifyRank(q);
+  const bv=document.getElementById('btn-ver');if(bv)bv.style.display='none';
+}
+function verifyDD(q){
+  let ok=0,tot=q.items.length;
+  document.querySelectorAll('.dd-placed-item').forEach(chip=>{
+    const c=chip.dataset.correct===chip.dataset.zone;
+    chip.classList.add(c?'correct-item':'wrong-item');if(c)ok++;
+  });
+  const pts=Math.round((ok/tot)*q.pts);
+  S.score+=pts;S.topicPts[q.tk]+=pts;
+  document.getElementById('live-pts').textContent=S.score;
+  showFB(`${ok===tot?'✅':'⚠️'} <strong>${ok}/${tot}</strong> correctos · <strong>${pts}/${q.pts}</strong> pts<br>${q.fb}`,ok===tot);
+  document.getElementById('btn-nxt').disabled=false;
+}
+function verifyRank(q){
+  const items=[...document.querySelectorAll('.rank-item')];
+  const corr=q.correctOrder.map(idx=>q.items[idx]);
+  let ok=0;
+  items.forEach((el,pos)=>{
+    const c=el.dataset.v===corr[pos];el.classList.add(c?'rank-correct':'rank-wrong');
+    el.setAttribute('draggable','false');el.querySelectorAll('.rank-arrows button').forEach(b=>b.disabled=true);
+    if(c)ok++;
+  });
+  const pts=Math.round((ok/q.items.length)*q.pts);
+  S.score+=pts;S.topicPts[q.tk]+=pts;
+  document.getElementById('live-pts').textContent=S.score;
+  showFB(`${ok===q.items.length?'✅':'⚠️'} <strong>${ok}/${q.items.length}</strong> posiciones correctas · <strong>${pts}/${q.pts}</strong> pts<br>${q.fb}`,ok===q.items.length);
+  document.getElementById('btn-nxt').disabled=false;
+}
+
+function addScore(pts,q){
+  S.score+=pts;S.topicPts[q.tk]+=pts;
+  document.getElementById('live-pts').textContent=S.score;
+  document.getElementById('btn-nxt').disabled=false;
+}
+function showFB(html,ok){
+  const fb=document.getElementById('fb');if(!fb)return;
+  fb.innerHTML=html;fb.className='fb-box show '+(ok?'fb-ok':'fb-bad');
+}
+function nextQ(){
+  const fb=document.getElementById('fb');
+  S._dotState[S.cur]=fb&&fb.classList.contains('fb-ok')?'ok':'bad';
+  S.cur++;renderQ();
+}
+
+/* ═══════════ RESULTS ═══════════ */
+function showResults(){
+  const max=QS.reduce((s,q)=>s+q.pts,0);
+  const g=calcGrade(S.score,max);
+  const info=gradeInfo(g);
+
+  document.getElementById('r-emoji').textContent=info.emoji;
+  document.getElementById('r-name').textContent=S.name;
+  document.getElementById('r-grade-num').textContent=g.toFixed(1);
+  document.getElementById('r-pts-detail').textContent=`${S.score} de ${max} puntos · ${Math.round(S.score/max*100)}%`;
+
+  const gp=document.getElementById('r-grade');
+  gp.textContent=info.label;
+  gp.style.cssText=`background:${info.gc}18;border-color:${info.gc};color:${info.gc}`;
+
+  const tn={t1:'Indexación de Revistas',t2:'JCR · SJR · Publindex',t3:'Cuartiles Internacionales',t4:'Categorías en Colombia',t5:'Revista Objetivo'};
+  document.getElementById('r-breakdown').innerHTML=
+    Object.entries(S.topicPts).map(([k,v])=>{
+      const mx=TOPIC_MAX[k],p=mx?Math.round(v/mx*100):0;
+      const fc=p>=70?'linear-gradient(90deg,#00d4ff,#7b2ff7)':p>=40?'linear-gradient(90deg,#ffaa00,#ff6b35)':'linear-gradient(90deg,#ff3366,#ff6b35)';
+      return `<div class="bk-item">
+        <div class="bk-name">${tn[k]}</div>
+        <div class="bk-bar"><div class="bk-fill" style="width:${p}%;background:${fc}"></div></div>
+        <div class="bk-val">${v}/${mx} pts · ${p}%</div>
+      </div>`;
+    }).join('');
+
+  // Animate grade number
+  const el=document.getElementById('r-grade-num');
+  let n=1;const step=(g-1)/40;
+  const iv=setInterval(()=>{n=Math.min(n+step,g);el.textContent=n.toFixed(1);if(n>=g)clearInterval(iv)},30);
+
+  show('s-results');
+}
+
+/* ═══════════ PDF MINIMALISTA ═══════════ */
+function genPDF(){
+  if(!window.jspdf){alert('La librería PDF no está cargada. Verifica tu conexión a internet.');return}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210,H=297;
+  const max=QS.reduce((s,q)=>s+q.pts,0);
+  const g=calcGrade(S.score,max);
+  const info=gradeInfo(g);
+  const pct=Math.round(S.score/max*100);
+
+  /* Colores de grado */
+  const gcMap={
+    SOBRESALIENTE:[255,200,0],EXCELENTE:[0,200,120],APROBADO:[0,160,210],
+    'EN PROCESO':[255,140,0],'NECESITA REFUERZO':[220,50,70]
+  };
+  const [gr,gg,gb]=gcMap[info.label];
+
+  /* ── FONDO BLANCO ── */
+  doc.setFillColor(255,255,255);doc.rect(0,0,W,H,'F');
+
+  /* ── FRANJA SUPERIOR DE COLOR ── */
+  doc.setFillColor(gr,gg,gb);doc.rect(0,0,W,28,'F');
+
+  /* ── NOMBRE DEL APLICATIVO ── */
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(255,255,255);
+  doc.text('EVALUANDO LA INDEXACIÓN',W/2,11,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(255,255,255,0.85);
+  doc.text('Indexación de Revistas Científicas · Certificado de Evaluación',W/2,18,{align:'center'});
+
+  /* ── SEPARADOR DECORATIVO ── */
+  doc.setDrawColor(gr,gg,gb);doc.setLineWidth(.5);
+  doc.line(20,32,W-20,32);
+
+  /* ── NOMBRE DEL ESTUDIANTE ── */
+  doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(140,140,140);
+  doc.text('ESTUDIANTE', W/2, 42, {align:'center'});
+
+  doc.setFontSize(22);doc.setFont('helvetica','bold');doc.setTextColor(20,20,40);
+  // Ajustar tamaño si el nombre es muy largo
+  const nameSize=S.name.length>30?16:S.name.length>22?18:22;
+  doc.setFontSize(nameSize);
+  doc.text(S.name, W/2, 56, {align:'center'});
+
+  /* Línea bajo el nombre */
+  doc.setDrawColor(gr,gg,gb);doc.setLineWidth(1.5);
+  const nw=doc.getTextWidth(S.name);
+  doc.line(W/2-Math.min(nw/2,70),59,W/2+Math.min(nw/2,70),59);
+
+  /* ── CALIFICACIÓN CENTRAL ── */
+  // Círculo grande
+  doc.setFillColor(gr,gg,gb);doc.circle(W/2,88,22,'F');
+  doc.setFillColor(250,250,250);doc.circle(W/2,88,18,'F');
+
+  doc.setFontSize(24);doc.setFont('helvetica','bold');doc.setTextColor(gr,gg,gb);
+  doc.text(g.toFixed(1),W/2,95,{align:'center'});
+
+  doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(100,100,120);
+  doc.text('de 5.0',W/2,105,{align:'center'});
+
+  /* Badge de calificación */
+  doc.setFillColor(gr*.12,gg*.12,gb*.12);
+  doc.roundedRect(W/2-38,110,76,12,3,3,'F');
+  doc.setDrawColor(gr,gg,gb);doc.setLineWidth(.8);
+  doc.roundedRect(W/2-38,110,76,12,3,3,'S');
+  doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(gr,gg,gb);
+  doc.text(info.label,W/2,118,{align:'center'});
+
+  /* Puntos y porcentaje */
+  doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(140,140,160);
+  doc.text(`${S.score} puntos de ${max} posibles  ·  ${pct}%`,W/2,128,{align:'center'});
+
+  /* ── SEPARADOR ── */
+  doc.setDrawColor(220,220,230);doc.setLineWidth(.4);
+  doc.line(20,134,W-20,134);
+
+  /* ── TEMAS EVALUADOS ── */
+  doc.setFontSize(8.5);doc.setFont('helvetica','bold');doc.setTextColor(60,60,80);
+  doc.text('TEMAS EVALUADOS',W/2,142,{align:'center'});
+
+  const tn={
+    t1:'Indexación de Revistas',
+    t2:'JCR · SJR · Publindex',
+    t3:'Cuartiles Internacionales',
+    t4:'Categorías en Colombia',
+    t5:'Revista Objetivo'
+  };
+
+  let y=152;
+  Object.entries(S.topicPts).forEach(([k,v])=>{
+    const mx=TOPIC_MAX[k],p=mx?Math.round(v/mx*100):0;
+    const tg=calcGrade(v,mx);
+
+    // Fondo de fila alternado
+    doc.setFillColor(248,249,252);doc.rect(18,y-5,W-36,10,'F');
+
+    // Nombre del tema
+    doc.setFontSize(8.5);doc.setFont('helvetica','normal');doc.setTextColor(40,45,65);
+    doc.text(tn[k],22,y);
+
+    // Barra
+    const barX=105,barW=55,barH=4;
+    doc.setFillColor(230,232,240);doc.roundedRect(barX,y-3.5,barW,barH,1,1,'F');
+    const [br,bg,bb]=p>=70?[gr,gg,gb]:p>=40?[255,140,0]:[220,50,70];
+    const fw=Math.max(p/100*barW,1);
+    doc.setFillColor(br,bg,bb);doc.roundedRect(barX,y-3.5,fw,barH,1,1,'F');
+
+    // Calificación 1-5
+    doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(br,bg,bb);
+    doc.text(tg.toFixed(1),W-20,y,{align:'right'});
+
+    y+=13;
+  });
+
+  /* ── SEPARADOR FINAL ── */
+  doc.setDrawColor(220,220,230);doc.setLineWidth(.4);
+  doc.line(20,y+2,W-20,y+2);
+
+  /* ── FECHA ── */
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('es-CO',{year:'numeric',month:'long',day:'numeric'});
+  doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.setTextColor(160,160,180);
+  doc.text(`Fecha de evaluación: ${dateStr}`,W/2,y+12,{align:'center'});
+
+  /* ── PIE DE PÁGINA ── */
+  doc.setFillColor(245,246,250);doc.rect(0,H-30,W,30,'F');
+  doc.setDrawColor(gr,gg,gb);doc.setLineWidth(.6);doc.line(0,H-30,W,H-30);
+
+  doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.setTextColor(120,120,140);
+  doc.text('Elaborado por',W/2,H-19,{align:'center'});
+  doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(30,30,50);
+  doc.text('Oscar Ivan Vargas Pineda',W/2,H-11,{align:'center'});
+  doc.setFontSize(7);doc.setFont('helvetica','italic');doc.setTextColor(150,150,170);
+  doc.text('Asistido por Inteligencia Artificial',W/2,H-5,{align:'center'});
+
+  /* Puntos decorativos */
+  doc.setFillColor(gr,gg,gb);doc.circle(20,H-15,2,'F');doc.circle(W-20,H-15,2,'F');
+
+  doc.save(`EvaluandoIndexacion_${S.name.replace(/\s+/g,'_')}_${g.toFixed(1)}.pdf`);
+}
+
+/* ═══════════ RETRY ═══════════ */
+function retry(){
+  S={name:'',cur:0,score:0,topicPts:{t1:0,t2:0,t3:0,t4:0,t5:0},
+    answered:false,selLeft:null,matches:{},matchDone:0,dragItem:null,selDDItem:null,_dotState:{}};
+  document.getElementById('inp-name').value='';
+  document.getElementById('inp-name').style.borderColor='';
+  show('s-landing');
+}
+</script>
+</body>
+</html>
