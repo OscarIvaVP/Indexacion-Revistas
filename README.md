@@ -1,1 +1,1 @@
-# Indexaci-n-Revistas
+# Indexación de Revistas
